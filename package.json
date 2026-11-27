@@ -1,0 +1,62 @@
+{
+  "name": "fire-phones",
+  "version": "1.0.0",
+  "description": "Fire Phones repair shop operations app",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server",
+    "server": "nodemon server.js",
+    "client": "react-scripts start",
+    "build": "react-scripts build",
+    "create-admin": "node scripts/createAdmin.js",
+    "dev": "concurrently -k -n API,WEB \"npm:server\" \"npm:client\""
+  },
+  "proxy": "http://localhost:3500",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@fortawesome/react-fontawesome": "^3.5.0",
+    "@fvilers/disable-react-devtools": "^1.3.0",
+    "@reduxjs/toolkit": "^2.15.0",
+    "bcrypt": "^6.0.0",
+    "concurrently": "^10.0.7",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "date-fns": "^4.4.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-async-handler": "^1.2.0",
+    "express-rate-limit": "^8.7.5",
+    "jsonwebtoken": "^9.0.3",
+    "jwt-decode": "^3.1.2",
+    "mongoose": "^8.24.5",
+    "mongoose-sequence": "^6.0.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-redux": "^9.3.1",
+    "react-router-dom": "^6.30.6",
+    "react-scripts": "^5.0.1",
+    "react-spinners": "^0.17.1",
+    "uuid": "^14.0.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  },
+  "allowScripts": {
+    "mongoose@8.24.5": true
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  }
+}

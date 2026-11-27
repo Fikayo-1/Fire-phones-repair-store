@@ -1,0 +1,8 @@
+{
+  "short_name": "Fire Phones",
+  "name": "Fire Phones | Device Repair Studio",
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#151d26",
+  "background_color": "#f6f7f5"
+}
