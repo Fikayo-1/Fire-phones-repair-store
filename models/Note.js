@@ -3,6 +3,7 @@ const AutoIncrement = require('mongoose-sequence')(mongoose) // for auto increme
 
 const noteSchema = new mongoose.Schema( // storing the note data in the database
     { 
+    isDemo: { type: Boolean, default: false, index: true },
     user: { // the user who created the note
         type: mongoose.Schema.Types.ObjectId,
         required: true,

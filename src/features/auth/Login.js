@@ -34,9 +34,10 @@ const Login = () => {
             setPassword('')
             navigate('/dash')
         } catch (error) {
-            if (!error.status) setErrMsg('The server could not be reached. Try again in a moment.')
+            if (!error.status || error.status === 'FETCH_ERROR') setErrMsg('The repair server could not be reached. Check that the API is running and connected to MongoDB.')
             else if (error.status === 400) setErrMsg('Enter both your username and password.')
             else if (error.status === 401) setErrMsg('Those sign-in details were not recognised.')
+            else if ([500, 502, 503].includes(error.status)) setErrMsg('The repair server returned an error. Check the API terminal; it may not be connected to MongoDB yet.')
             else setErrMsg(error.data?.message || 'Sign in failed. Please try again.')
             errRef.current?.focus()
         }
@@ -114,6 +115,7 @@ const Login = () => {
                         </button>
                     </form>
                     <p className="auth-card__footnote">Need an account? Ask a Fire Phones manager to set one up.</p>
+                    <p className="auth-card__footnote">Portfolio reviewer? Run <code>npm run seed-demo</code> in the project terminal, then sign in with the one-time demo credentials it prints. Demo access is read-only.</p>
                 </div>
             </section>
         </main>

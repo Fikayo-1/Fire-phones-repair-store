@@ -1,122 +1,85 @@
-# Fire Phones — app architecture and local setup
+# Fire Phones architecture and local setup
 
-## What the app contains
+Fire Phones is a full-stack phone-repair studio demo. Customers can request and track a repair, review an estimate, and leave feedback. Team members manage the repair queue. Managers maintain services, appointments, inventory, reviews, invoices, team accounts, and public business details.
 
-Fire Phones is a small repair-shop operations app. The public page introduces the repair studio; the employee workspace supports sign-in, repair notes, and team accounts.
+## Local architecture
 
 ```text
-Browser (React, port 3000 in development)
-  ├─ React Router: public page, sign-in, and protected workspace
-  ├─ Redux Toolkit Query: /auth, /users, and /notes requests
-  └─ CRA development proxy: forwards those requests to localhost:3500
-                                      │
-                                      ▼
-Express API (port 3500)
-  ├─ /auth   login, refresh, logout
-  ├─ /users  team accounts (JWT required; manager/admin for changes)
-  └─ /notes  repair notes (JWT required; employee notes are owner-scoped)
-                                      │
-                                      ▼
-MongoDB (the URI in the server-only .env file)
-  ├─ User: username, bcrypt password hash, roles, active flag
-  └─ Note: repair title/text, employee reference, status, timestamps
+Customer / team browser
+  React 18 + React Router + Redux Toolkit Query (localhost:3000)
+                 │ same-origin / proxy requests
+                 ▼
+  Create React App development proxy → Express API (localhost:3500)
+                                          │ Mongoose
+                                          ▼
+                                      MongoDB
 ```
 
-The browser never connects to MongoDB. `src/app/api/apiSlice.js` uses relative URLs, and the `proxy` setting in `package.json` sends them from the React development server to Express. The API reads `DATABASE_URI` in `config/dbConn.js`. In production, Express serves the React build after `npm run build`.
+`src/app/api/apiSlice.js` uses relative API paths. The CRA `proxy` setting in `package.json` forwards them to Express. In development the browser talks to its own origin, so Express CORS is enabled only for production cross-origin clients. Express reads the MongoDB URI from the server-only `.env` file and does not expose it to React.
 
-## Connect a MongoDB database you own
+## Main data models
 
-Choose one of these two options. Both keep the React app and API on your computer; the difference is where MongoDB runs.
+- **Repair** stores customer contact details, device, issue, requested and confirmed appointment, status, assigned technician, quote decision, private tracking-code hash, and a customer-visible update timeline.
+- **Service** stores the public service catalogue, estimate range, and typical turnaround.
+- **Part** tracks stock, compatible device, cost, and reorder threshold.
+- **Invoice** is created when a customer accepts a quote. It records line items and payment status; this demo does not process real card payments.
+- **Review** stores feedback for a completed repair. A manager approves it before it appears publicly.
+- **Notification** stores staff in-app updates.
+- **BusinessProfile** stores public contact, service area, and opening-hour details.
+- **User** stores staff login, hashed password, role, and active status. Existing **Note** records remain available for technician handoffs.
 
-### Option A: MongoDB on this computer
+## Customer and staff flows
 
-1. Install MongoDB Community Server **8.x** for Windows from the [official download page](https://www.mongodb.com/try/download/community). Follow MongoDB’s [Windows installation guide](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-windows/). This project uses Mongoose 8, whose compatibility table lists MongoDB Server 8.x; MongoDB Compass is optional and gives you a visual database browser.
-2. Start the MongoDB Windows service created by the installer. The server should listen on port `27017`.
-3. If the project does not have a `.env` file yet, copy `.env.example` to `.env`. In your private `.env`, set:
+1. A customer chooses a service, describes the device issue, and optionally requests an available appointment slot.
+2. The API creates a repair ticket and returns a high-entropy tracking code. Only its SHA-256 hash is stored; the code is shown once to the customer.
+3. A team member reviews the job. A manager may assign a technician, confirm an appointment, and send a quote.
+4. The customer uses the private tracking page to approve or decline. Approval creates an invoice and moves the repair into work; the staff board records status changes.
+5. Staff mark payment as recorded in the demo invoice screen. When the repair is complete, the customer can submit one review using the tracking code. A manager approves or hides it.
 
-   ```env
-   DATABASE_URI=mongodb://127.0.0.1:27017/firephones
-   ```
+The tracking page returns only repair information and public timeline updates. It never returns the customer’s email or phone number. Employees see only repairs assigned to their account; Managers and Admins can view and manage all repairs. Manager/Admin access is required for catalogue, inventory changes, invoice records, review moderation, business settings, and team management.
 
-   Mongoose connects through `mongoose.connect(DATABASE_URI)`. The `127.0.0.1` address targets the local machine directly.
-### Option B: your own MongoDB Atlas project
+## API map
 
-1. Sign in to **your** MongoDB Atlas account and create a project and MongoDB 8.x cluster. Mongoose’s [version compatibility table](https://mongoosejs.com/docs/8.x/docs/compatibility.html) lists the server versions supported by the Mongoose version in this project.
-2. Create a **database user** with access to the `firephones` database. Atlas account sign-in and database-user credentials are separate things.
-3. Add your computer’s current public IP to the Atlas project’s IP access list. Avoid allowing access from every IP for a normal development setup.
-4. In the Atlas cluster’s **Connect** flow, choose the driver connection string. Put that URI in `.env` as `DATABASE_URI`, replacing the placeholders with your own database user, password, and cluster address. Use `/firephones` as the database name.
-5. If the username or password contains characters such as `$ : / ? # [ ] @`, percent-encode those characters in the URI. MongoDB documents the [connection-string rules](https://www.mongodb.com/docs/manual/reference/connection-string-options/).
-6. Keep this URI in `.env` only. Do not put it in React files, commit it, or paste it into a public issue. `.gitignore` excludes `.env`; `.env.example` contains placeholders only.
+| Route | Access | Purpose |
+| --- | --- | --- |
+| `GET /public/business`, `GET /public/services`, `GET /public/reviews` | Public | Public site content |
+| `GET /public/availability?date=YYYY-MM-DD` | Public | Appointment slots (currently 09:00–17:00, Monday–Saturday, up to three requests per hour) |
+| `POST /public/repairs` | Public, rate-limited | Create a repair request |
+| `GET /public/repairs/:trackingCode` | Tracking-code holder | View repair status, quote, and public timeline |
+| `POST /public/repairs/:trackingCode/quote` | Tracking-code holder | Approve or decline a pending quote |
+| `POST /public/reviews` | Completed-repair tracking-code holder, rate-limited | Submit feedback for moderation |
+| `/repairs` | Signed-in team | List scoped repairs and update assigned work |
+| `/dashboard` | Signed-in team | Repair, appointment, inventory, and revenue summary |
+| `/services`, `/inventory`, `/reviews`, `/invoices`, `/settings/business` | Manager/Admin | Operations and business management |
+| `/notifications` | Signed-in team | Read staff in-app updates |
+| `/auth`, `/users`, `/notes` | Signed-in flow / role checks | Authentication, team accounts, and handoff notes |
 
-Atlas requires an allowed network address and a database user for driver access; see MongoDB’s [Atlas driver connection guide](https://www.mongodb.com/docs/atlas/driver-connection/). This project does not need a separate MongoDB endpoint in the frontend. The API is the only part that uses the connection string.
+## Run locally
 
-For either database option, use your own `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET`. Run the command below twice and paste each output into a different secret line in `.env`:
+### Choose your MongoDB connection
 
-```powershell
-node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
-```
+- **MongoDB on your computer:** install MongoDB Community Server, start its Windows service, and use `mongodb://127.0.0.1:27017/firephones` as `DATABASE_URI`.
+- **Your own MongoDB Atlas cluster:** create a cluster in your Atlas project, add a database user and your computer’s IP to the access list, then copy the driver URI and replace its placeholders. Add `/firephones` before any query options, for example `mongodb+srv://DB_USER:DB_PASSWORD@YOUR_CLUSTER.mongodb.net/firephones`. Atlas sign-in and database-user credentials are separate. Keep the real URI in `.env` only.
 
-Do not reuse the old project’s token secrets.
+1. Install the project dependencies once with `npm install`.
+2. Configure `.env` with your own MongoDB URI and two different random JWT secrets. Keep `.env` private; it is ignored by Git. `.env.example` documents the variable names. `PORT` belongs to React (`3000`); `API_PORT` belongs to Express (`3500`).
+3. For a database with no users, temporarily add `FIREPHONES_ADMIN_USERNAME`, `FIREPHONES_ADMIN_PASSWORD`, and `FIREPHONES_BOOTSTRAP_CONFIRM=I_OWN_THIS_DATABASE` to `.env`. Use a 3–20 letter username and a password of at least 12 characters. Run `npm run create-admin`, then remove those three temporary values. The script hashes the password and refuses to create an Admin if the database already has users. For a database that already has a Manager or Admin, sign in and create additional accounts under **Team**.
+4. Run `npm run seed-demo` to add clearly marked sample services, parts, repairs, invoices, reviews, notes, notifications, a demo business profile, and a read-only `PortfolioDemo` account. It adds missing sample records without overwriting normal records. The demo login password and sample tracking codes print in the terminal. Run `npm run clear-demo` to remove only records tagged `isDemo: true` plus that Demo-role account.
+5. Run both local servers with `npm run dev`. Open `http://localhost:3000`; `http://localhost:3500` returns a JSON API status message. Stop both with Ctrl+C.
 
-## Create the first employee login
+### Optional customer notifications
 
-`POST /auth` is the **sign-in** endpoint; it does not create accounts. User creation uses `POST /users`, which is restricted to a signed-in Manager or Admin. To prevent an open endpoint from granting somebody Admin access, this project bootstraps the first Admin once from the terminal:
+Repair tracking and staff in-app notifications work without any provider credentials. To send real customer email updates, configure `RESEND_API_KEY`, `NOTIFICATION_FROM_EMAIL`, and `APP_BASE_URL`. To send SMS updates, configure `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER`. These integrations are opt-in and require accounts and credentials owned by the project operator. Do not put provider secrets in React code or commit them.
 
-1. Set `DATABASE_URI` to the database you intend to use. The bootstrap command writes to exactly that database, so double-check the URI before running it.
-2. Temporarily add these three values to your ignored `.env` file. Use a 3–20 letter username and a password of at least 12 characters (maximum 72 UTF-8 bytes, the bcrypt input limit). The ownership line is a deliberate confirmation before the script can connect:
+## Notes for a real client deployment
 
-   ```env
-   FIREPHONES_ADMIN_USERNAME=YourAdminName
-   FIREPHONES_ADMIN_PASSWORD="your-long-private-password"
-   FIREPHONES_BOOTSTRAP_CONFIRM=I_OWN_THIS_DATABASE
-   ```
+- Configure actual business contact details, service hours, prices, and appointment capacity in **Business** and **Services**. The appointment picker currently uses a fixed Monday–Saturday 09:00–17:00 schedule and three requests per hour.
+- Add a real payment provider before accepting online payment. The invoice screen currently records payment status for demo purposes only.
+- Set `APP_BASE_URL` to the deployed public site when enabling customer email or SMS.
+- Configure a production MongoDB URI, strong JWT secrets, HTTPS, CORS allow-list, cookie settings, backups, and deployment environment before going live.
+# Portfolio demo access
 
-3. From the project root, run:
+`npm run seed-demo` creates or refreshes the `PortfolioDemo` account with a randomly generated password. The account has only the `Demo` role; each seed run rotates the password and prints the new value once to the terminal. The database stores a bcrypt hash, not the password. If the password is lost, run the seed command again and use the newly printed password.
 
-   ```powershell
-   npm run create-admin
-   ```
+Demo role API reads are filtered to records tagged `isDemo: true`, and write routes reject the Demo role. The dashboard exposes the sample repairs, service catalogue, stock, reviews, invoices, and notifications as read-only pages. Demo records use clearly marked identifiers and are removable with `npm run clear-demo`, which also removes the seeded demo account. These commands need a reachable MongoDB connection in `DATABASE_URI`; they were not run as part of this code change.
 
-4. After it reports success, remove all three temporary `FIREPHONES_*` lines from `.env`. The account remains in MongoDB; the script hashes its password and refuses to run unless you explicitly confirm database ownership or if the selected database already contains any user.
-5. Start the app and sign in at `http://localhost:3000/login`. The Admin can then add employee accounts from **Team members**.
-
-If the selected database already has a user, sign in with an existing Manager/Admin to create the next account. Do not make `/users` public to work around a missing login.
-
-## Run the app
-
-From the project root, after choosing and configuring your database:
-
-```powershell
-npm install
-npm run dev
-```
-
-Open `http://localhost:3000` for the frontend. The local Express API runs on port 3500; opening `http://localhost:3500` in development returns a small JSON status message, while API routes are available under `/auth`, `/users`, and `/notes`. Express starts listening only after Mongoose connects successfully. Stop both development processes with Ctrl+C.
-
-For a production-style local run, build first and set `NODE_ENV=production` before `npm start`; configure the production cookie settings and a database URI you own. The development server uses an HTTP-friendly refresh cookie, while production marks it Secure.
-
-## What changed for the portfolio version
-
-- Replaced the placeholder repair-shop copy and `techNotes` branding with **Fire Phones**.
-- Reworked the public page, sign-in page, workspace home, navigation, tables, and forms with a responsive type/color/layout system. The phone artwork is CSS, so no logo or image asset is required.
-- Connected the frontend to the local API through the CRA proxy and added the missing `/auth` route earlier in the local setup.
-- Added JWT checks to user and note APIs, Manager/Admin checks for team changes, and employee ownership checks for repair notes.
-- Made refresh cookies work in local HTTP development while keeping Secure cookies in production.
-- Added `npm run create-admin` for the first account and kept MongoDB access exclusively on the backend.
-
-## Troubleshooting
-
-- **API never says “Connected to MongoDB”:** confirm the MongoDB service is running for Option A, or check the Atlas IP access list, database user, password encoding, and URI for Option B.
-- **`ECONNREFUSED 127.0.0.1:27017`:** the local MongoDB service is not listening at that address/port.
-- **Authentication failed:** check the MongoDB database username/password in `DATABASE_URI`; these are not the Atlas website login.
-- **The page opens but API requests fail:** keep both `npm run dev` processes running and confirm the frontend is on port 3000 and API on port 3500.
-- **Sign-in says Unauthorized:** create the initial Admin in the database selected by `DATABASE_URI`, then sign in with that account.
-
-## References
-
-- [MongoDB Community Server download](https://www.mongodb.com/try/download/community)
-- [MongoDB Community Server on Windows](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-windows/)
-- [Mongoose 8 and MongoDB Server compatibility](https://mongoosejs.com/docs/8.x/docs/compatibility.html)
-- [Atlas driver connections](https://www.mongodb.com/docs/atlas/driver-connection/)
-- [MongoDB connection-string options](https://www.mongodb.com/docs/manual/reference/connection-string-options/)
-- [Mongoose connections](https://mongoosejs.com/docs/connections.html)

@@ -17,6 +17,10 @@ const userSchema = new mongoose.Schema({ // storing the user data in the databas
         type: Boolean,
         default: true,
     },
+    isDemo: {
+        type: Boolean,
+        default: false,
+    },
 })
 
 module.exports = mongoose.model('User', userSchema)

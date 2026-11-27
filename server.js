@@ -19,7 +19,10 @@ console.log(process.env.NODE_ENV); //the current environment mode (e.g., develop
 
 app.use(logger); //the logger middleware is added to the application using the app.use() method. This means that the logger function will be executed for every incoming request to the server, allowing it to log information about each request before passing control to the next middleware or route handler.
 
-app.use(cors(corsOptions)); //the cors middleware is added to the application using the app.use() method. This means that the cors function will be executed for every incoming request to the server, allowing it to handle CORS-related headers and enable cross-origin requests from different domains.
+// In development, React proxies API requests through port 3000, so the browser
+// sees same-origin requests and Express does not need CORS headers. Keep CORS
+// enabled for production clients that call the API from another origin.
+if (process.env.NODE_ENV === 'production') app.use(cors(corsOptions))
 
 app.use(express.json()) //the app receives and parses the json data
 
@@ -28,6 +31,15 @@ app.use(cookieParser()); //the cookie-parser middleware is added to the applicat
 app.use('/auth', require('./routes/authRoutes'))
 app.use('/users', require ('./routes/userRoutes'))
 app.use('/notes', require('./routes/noteRoutes'))
+app.use('/public', require('./routes/publicRoutes'))
+app.use('/repairs', require('./routes/repairRoutes'))
+app.use('/services', require('./routes/serviceRoutes'))
+app.use('/inventory', require('./routes/inventoryRoutes'))
+app.use('/reviews', require('./routes/reviewRoutes'))
+app.use('/invoices', require('./routes/invoiceRoutes'))
+app.use('/notifications', require('./routes/notificationRoutes'))
+app.use('/dashboard', require('./routes/dashboardRoutes'))
+app.use('/settings/business', require('./routes/businessRoutes'))
 app.use('/', require('./routes/root'))
 
 // Serve built React assets in production; CRA serves the client in development.
@@ -67,7 +79,18 @@ const startServer = async () => {
         console.log('Connected to MongoDB')
         app.listen(PORT, () => console.log(`Server running on port ${PORT}`))
     } catch (err) {
-        console.error(`MongoDB connection failed (${err.code || err.name}). Check DATABASE_URI and your MongoDB service or network access.`)
+        const safeDetail = value => String(value || '')
+            .replace(/mongodb(?:\+srv)?:\/\/[^\s"'`]+/gi, '[MongoDB URI redacted]')
+            .replace(/(password|passwd|pwd)=([^&\s]+)/gi, '$1=[redacted]')
+        console.error(`MongoDB connection failed (${err.code || err.name}): ${safeDetail(err.message) || 'No additional error detail.'}`)
+        const serverErrors = err.reason?.servers
+        if (serverErrors instanceof Map) {
+            for (const server of serverErrors.values()) {
+                const cause = server.error
+                if (cause) console.error(`MongoDB server selection detail (${cause.code || cause.name}): ${safeDetail(cause.message)}`)
+            }
+        }
+        console.error('Check that the Atlas cluster is running, the current public IP is allowed, and the database user credentials are correct.')
         await mongoose.disconnect().catch(() => {})
         process.exitCode = 1
     }

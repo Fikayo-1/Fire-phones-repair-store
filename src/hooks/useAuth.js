@@ -6,6 +6,7 @@ const useAuth = () => {
     const token = useSelector(selectCurrentToken)
     let isManager = false
     let isAdmin = false
+    let isDemo = false
     let status = "Employee"
 
     if (token) {
@@ -14,13 +15,15 @@ const useAuth = () => {
 
         isManager = roles.includes('Manager')
         isAdmin = roles.includes('Admin')
+        isDemo = roles.includes('Demo')
 
         if (isManager) status = "Manager"
         if (isAdmin) status = "Admin"
 
-        return { username, roles, status, isManager, isAdmin }
+        if (isDemo) status = 'Demo viewer'
+        return { username, roles, status, isManager, isAdmin, isDemo }
     }
 
-    return { username: '', roles: [], isManager, isAdmin, status }
+    return { username: '', roles: [], isManager, isAdmin, isDemo, status }
 }
 export default useAuth

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose')    
 const User = require('../models/User')
 const Note = require('../models/Note')
+const Repair = require('../models/Repair')
 const allowedRoles = new Set(['Employee', 'Manager', 'Admin'])
 const isAdmin = req => req.roles?.includes('Admin')
 const asyncHandler = require('express-async-handler') // the express-async-handler module is imported to handle asynchronous route handlers and middleware in Express.js. It allows for easier error handling by automatically catching any errors that occur in asynchronous functions and passing them to the next error-handling middleware.
@@ -10,7 +11,7 @@ const bcrypt = require('bcrypt') // the bcrypt module is imported to handle pass
 // @route GET /users
 // @access Private
 const getAllUsers = asyncHandler(async (req, res) => {
-    const users = await User.find().select('-password').lean() // the User model is used to query the database for all user documents. The select('-password') method is used to exclude the password field from the returned user objects, ensuring that sensitive information is not exposed. The lean() method is called to return plain JavaScript objects instead of Mongoose documents, which can improve performance when only reading data.
+    const users = await User.find({ isDemo: { $ne: true } }).select('-password').lean() // Demo access is a portfolio viewer, not part of the managed staff roster.
     if (!users?.length) { // the optional chaining operator (?.) is used to check if the users array exists and has a length property. If the users array is null or undefined, the condition will evaluate to true, indicating that no users were found in the database.
         return res.status(400).json({ message: 'No users found' }) // if no users are found, a 400 Bad Request response is sent back to the client with a JSON object containing an error message.
     }
@@ -122,6 +123,9 @@ const deleteUser = asyncHandler(async (req, res) => {
     if (note) {
         return res.status(400).json({ message: 'User has assigned notes' })
     }
+
+    const assignedRepair = await Repair.findOne({ assignedTo: id }).select('_id').lean().exec()
+    if (assignedRepair) return res.status(400).json({ message: 'Reassign this team member’s repairs before deleting the account.' })
 
     // Does the user exist to delete?
     const user = await User.findById(id).exec()

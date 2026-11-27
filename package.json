@@ -9,6 +9,8 @@
     "client": "react-scripts start",
     "build": "react-scripts build",
     "create-admin": "node scripts/createAdmin.js",
+    "seed-demo": "node scripts/seedDemo.js",
+    "clear-demo": "node scripts/clearDemo.js",
     "dev": "concurrently -k -n API,WEB \"npm:server\" \"npm:client\""
   },
   "proxy": "http://localhost:3500",

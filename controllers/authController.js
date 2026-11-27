@@ -100,9 +100,8 @@ const refresh = (req, res) => {
 // @access Public - just to clear cookie if exists
 const logout = (req, res) => {
     const cookies = req.cookies
-    if (!cookies?.jwt) return res.sendStatus(204) //No content
     res.clearCookie('jwt', refreshCookieOptions())
-    res.json({ message: 'Cookie cleared' })
+    res.status(200).json({ message: cookies?.jwt ? 'Cookie cleared' : 'Already signed out' })
 }
 
 module.exports = {
