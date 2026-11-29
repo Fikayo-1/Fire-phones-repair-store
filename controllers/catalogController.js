@@ -9,6 +9,10 @@ const getServices = asyncHandler(async (req, res) => {
     res.json(await Service.find(filter).sort({ category: 1, name: 1 }).lean())
 })
 
+const getPublicParts = asyncHandler(async (req, res) => {
+    const parts = await Part.find({ active: true }).where('customerPrice').gt(0).select('name device customerPrice isDemo').sort({ name: 1 }).lean()
+    res.json(parts)
+})
 const saveService = asyncHandler(async (req, res) => {
     const { id, name, category, description, estimateMin, estimateMax, turnaroundHours, active } = req.body
     if (!name?.trim() || !category?.trim() || !description?.trim()) return res.status(400).json({ message: 'Name, category, and description are required.' })
@@ -37,14 +41,14 @@ const getParts = asyncHandler(async (req, res) => {
 })
 
 const savePart = asyncHandler(async (req, res) => {
-    const { id, sku, name, device, quantity, reorderAt, unitCost, active } = req.body
+    const { id, sku, name, device, quantity, reorderAt, unitCost, customerPrice, active } = req.body
     if (!sku?.trim() || !name?.trim() || !device?.trim()) return res.status(400).json({ message: 'SKU, part name, and compatible device are required.' })
-    const count = Number(quantity), minimum = Number(reorderAt), cost = Number(unitCost)
-    if (![count, minimum, cost].every(Number.isFinite) || count < 0 || minimum < 0 || cost < 0) return res.status(400).json({ message: 'Inventory values must be zero or greater.' })
+    const count = Number(quantity), minimum = Number(reorderAt), cost = Number(unitCost), price = customerPrice === '' || customerPrice == null ? null : Number(customerPrice)
+    if (![count, minimum, cost].every(Number.isFinite) || count < 0 || minimum < 0 || cost < 0 || (price !== null && (!Number.isFinite(price) || price < 0))) return res.status(400).json({ message: 'Inventory values must be zero or greater.' })
     if (id && !mongoose.isValidObjectId(id)) return res.status(400).json({ message: 'Invalid inventory item.' })
     const part = id
-        ? await Part.findByIdAndUpdate(id, { sku: sku.trim(), name: name.trim(), device: device.trim(), quantity: count, reorderAt: minimum, unitCost: cost, active: active !== false, isDemo: false }, { new: true, runValidators: true })
-        : await Part.create({ sku: sku.trim(), name: name.trim(), device: device.trim(), quantity: count, reorderAt: minimum, unitCost: cost })
+        ? await Part.findByIdAndUpdate(id, { sku: sku.trim(), name: name.trim(), device: device.trim(), quantity: count, reorderAt: minimum, unitCost: cost, customerPrice: price, active: active !== false, isDemo: false }, { new: true, runValidators: true })
+        : await Part.create({ sku: sku.trim(), name: name.trim(), device: device.trim(), quantity: count, reorderAt: minimum, unitCost: cost, customerPrice: price })
     if (!part) return res.status(404).json({ message: 'Inventory item not found.' })
     res.status(id ? 200 : 201).json(part)
 })
@@ -56,4 +60,4 @@ const deletePart = asyncHandler(async (req, res) => {
     res.json({ message: 'Inventory item archived.' })
 })
 
-module.exports = { getServices, saveService, deleteService, getParts, savePart, deletePart }
+module.exports = { getServices, getPublicParts, saveService, deleteService, getParts, savePart, deletePart }

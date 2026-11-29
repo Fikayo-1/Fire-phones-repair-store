@@ -22,10 +22,10 @@ const services = [
 ]
 
 const parts = [
-    { sku: 'DEMO-SCR-IP-13', name: 'Screen assembly', device: 'iPhone 13', quantity: 4, reorderAt: 2, unitCost: 52000 },
-    { sku: 'DEMO-BAT-IP-12', name: 'Battery', device: 'iPhone 12', quantity: 1, reorderAt: 2, unitCost: 18000 },
-    { sku: 'DEMO-PORT-S21', name: 'Charging port flex', device: 'Samsung Galaxy S21', quantity: 3, reorderAt: 2, unitCost: 14000 },
-    { sku: 'DEMO-SCR-A54', name: 'Display assembly', device: 'Samsung Galaxy A54', quantity: 0, reorderAt: 2, unitCost: 37000 }
+    { sku: 'DEMO-SCR-IP-13', name: 'Screen assembly', device: 'iPhone 13', quantity: 4, reorderAt: 2, unitCost: 52000, customerPrice: 85000 },
+    { sku: 'DEMO-BAT-IP-12', name: 'Battery', device: 'iPhone 12', quantity: 1, reorderAt: 2, unitCost: 18000, customerPrice: 32000 },
+    { sku: 'DEMO-PORT-S21', name: 'Charging port flex', device: 'Samsung Galaxy S21', quantity: 3, reorderAt: 2, unitCost: 14000, customerPrice: 25000 },
+    { sku: 'DEMO-SCR-A54', name: 'Display assembly', device: 'Samsung Galaxy A54', quantity: 0, reorderAt: 2, unitCost: 37000, customerPrice: 62000 }
 ]
 
 const trackingCode = number => `FP-DEMO-TRACK-${number}`
@@ -85,7 +85,15 @@ const seed = async () => {
     }
     let partsAdded = 0
     for (const part of parts) {
-        if (await Part.exists({ sku: part.sku })) continue
+        const existingPart = await Part.findOne({ sku: part.sku })
+        if (existingPart) {
+            if (existingPart.isDemo && !existingPart.customerPrice) {
+                existingPart.customerPrice = part.customerPrice
+                await existingPart.save()
+                partsAdded++
+            }
+            continue
+        }
         await Part.create({ ...part, isDemo: true })
         partsAdded++
     }

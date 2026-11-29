@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faCalendarCheck, faCopy, faShieldHalved } from '@fortawesome/free-solid-svg-icons'
 import { useGetAvailabilityQuery, useGetPublicBusinessQuery, useGetPublicServicesQuery, useSubmitRepairRequestMutation } from './repairsApiSlice'
@@ -7,7 +7,8 @@ import useTitle from '../../hooks/useTitle'
 
 const RequestRepair = () => {
     useTitle('Request a repair | Fire Phones')
-    const [form, setForm] = useState({ name: '', email: '', phone: '', brand: '', model: '', serviceId: '', issue: '', appointmentDate: '', appointmentTime: '' })
+    const [searchParams] = useSearchParams()
+    const [form, setForm] = useState({ name: '', email: '', phone: '', brand: '', model: '', serviceId: searchParams.get('service') || '', issue: '', appointmentDate: '', appointmentTime: '' })
     const [result, setResult] = useState(null)
     const { data: services = [] } = useGetPublicServicesQuery()
     const { data: business } = useGetPublicBusinessQuery()

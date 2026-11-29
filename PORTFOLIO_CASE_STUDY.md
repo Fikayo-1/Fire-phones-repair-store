@@ -61,3 +61,7 @@ Use a MongoDB database you control. Run `npm run create-admin` once for an empty
 
 For a portfolio walkthrough, run `npm run seed-demo` after configuring and connecting the intended database. The command creates sample records and prints a generated password for the `PortfolioDemo` read-only account. Use those terminal credentials on the team sign-in page. Running `npm run seed-demo` again rotates the password; run `npm run clear-demo` to remove only demo-tagged records and the Demo-role account.
 
+
+## Self-service customer experience
+
+The home page now presents service-price estimates, optional customer-facing parts estimates, studio directions, configured contact shortcuts, warranty guidance, repair tracking, and FAQs in a visible Repair Help section. Manager inventory records have a separate optional customer estimate; the public API deliberately omits supplier cost and stock counts. This flow is inspired by common features on Carlcare Nigeria’s repair site, with Fire Phones copy, styling, and limits.

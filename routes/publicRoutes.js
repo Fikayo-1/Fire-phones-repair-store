@@ -16,6 +16,7 @@ const customerSubmissionLimit = rateLimit({
 
 router.get('/business', business.getBusinessProfile)
 router.get('/services', catalog.getServices)
+router.get('/parts', catalog.getPublicParts)
 router.get('/availability', repairs.getAvailability)
 router.post('/repairs', customerSubmissionLimit, repairs.createPublicRepair)
 router.get('/repairs/:trackingCode', repairs.getPublicRepair)

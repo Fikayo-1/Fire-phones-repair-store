@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import RepairHelp from '../features/repairs/RepairHelp'
 import { Link, useNavigate } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowRight, faBatteryFull, faCalendarCheck, faMagnifyingGlass, faMobileScreenButton, faShieldHalved, faScrewdriverWrench } from '@fortawesome/free-solid-svg-icons'
-import { useGetPublicBusinessQuery, useGetPublicReviewsQuery, useGetPublicServicesQuery } from '../features/repairs/repairsApiSlice'
+import { useGetPublicBusinessQuery, useGetPublicPartsQuery, useGetPublicReviewsQuery, useGetPublicServicesQuery } from '../features/repairs/repairsApiSlice'
 
 const money = amount => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(amount || 0)
 
@@ -10,6 +11,7 @@ const Public = () => {
     const navigate = useNavigate()
     const [trackingCode, setTrackingCode] = useState('')
     const { data: services = [], isLoading: servicesLoading } = useGetPublicServicesQuery()
+    const { data: parts = [] } = useGetPublicPartsQuery()
     const { data: reviews = [] } = useGetPublicReviewsQuery()
     const { data: business } = useGetPublicBusinessQuery()
     const visibleServices = services.slice(0, 6)
@@ -27,7 +29,7 @@ const Public = () => {
                     <span className="brand__wordmark"><strong>FIRE</strong> PHONES<small>DEVICE REPAIR STUDIO</small></span>
                 </Link>
                 <nav className="site-nav" aria-label="Main navigation">
-                    <a href="#services">Services</a><a href="#process">How it works</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a>
+                    <a href="#services">Services</a><a href="#process">How it works</a><a href="#repair-help">Repair help</a><a href="#reviews">Reviews</a><a href="#contact">Contact</a>
                 </nav>
                 <div className="site-header__actions">
                     <Link className="button button--dark site-header__action" to="/login">Team portal <FontAwesomeIcon icon={faArrowRight} /></Link>
@@ -79,10 +81,12 @@ const Public = () => {
                     <div className="approach-steps"><article><span>01</span><div><h3>Tell us what’s up</h3><p>Share your device, symptoms, and a time that works for you.</p></div></article><article><span>02</span><div><h3>Review your estimate</h3><p>We diagnose the issue and ask for approval before repair work begins.</p></div></article><article><span>03</span><div><h3>Follow every update</h3><p>Use your private tracking code to see progress and pickup details.</p></div></article></div>
                 </section>
 
-                <section className="track-panel" aria-labelledby="track-title">
+                <section className="track-panel" id="repair-tracker" aria-labelledby="track-title">
                     <div><span className="track-panel__icon"><FontAwesomeIcon icon={faMagnifyingGlass} /></span><p className="eyebrow">ALREADY BOOKED?</p><h2 id="track-title">Your repair, in the loop.</h2><p>Enter the private tracking code from your request confirmation.</p></div>
                     <form className="track-form" onSubmit={openTracking}><label htmlFor="home-tracking-code">Repair tracking code</label><div><input id="home-tracking-code" value={trackingCode} onChange={event => setTrackingCode(event.target.value)} placeholder="Paste your tracking code" required /><button className="button button--accent" type="submit">Track repair <FontAwesomeIcon icon={faArrowRight} /></button></div></form>
                 </section>
+
+                <RepairHelp services={services} parts={parts} business={business} />
 
                 <section className="reviews-section" id="reviews">
                     <div className="section-heading"><div><p className="eyebrow">KIND WORDS, CAREFULLY EARNED</p><h2>Good work travels.</h2></div><p>Customer feedback helps us keep raising the standard.</p></div>

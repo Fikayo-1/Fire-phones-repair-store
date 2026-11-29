@@ -83,3 +83,9 @@ Repair tracking and staff in-app notifications work without any provider credent
 
 Demo role API reads are filtered to records tagged `isDemo: true`, and write routes reject the Demo role. The dashboard exposes the sample repairs, service catalogue, stock, reviews, invoices, and notifications as read-only pages. Demo records use clearly marked identifiers and are removable with `npm run clear-demo`, which also removes the seeded demo account. These commands need a reachable MongoDB connection in `DATABASE_URI`; they were not run as part of this code change.
 
+
+## Carlcare-informed customer self-service
+
+The public site takes inspiration from customer journeys visible on [Carlcare Nigeria](https://www.carlcare.com/ng/phone-repair/): online repair reservations, repair-status lookup, warranty guidance, service-centre discovery, spare-parts pricing, and direct support. Fire Phones uses its own layout and branding.
+
+The public **Repair help** section keeps these actions visible: service estimates linked to a preselected repair request, manager-published part estimate prices, a studio directions link, phone/WhatsApp/email shortcuts when configured, warranty guidance, a repair tracker shortcut, and always-visible FAQs. The public parts endpoint returns only active part names, compatible device names, and explicitly published customer estimates; it never returns internal unit costs or inventory quantities. Warranty messaging is guidance only because Fire Phones does not have access to manufacturer warranty records.

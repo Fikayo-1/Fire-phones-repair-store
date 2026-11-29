@@ -8,6 +8,7 @@ const partSchema = new mongoose.Schema({
     quantity: { type: Number, required: true, min: 0, default: 0 },
     reorderAt: { type: Number, required: true, min: 0, default: 2 },
     unitCost: { type: Number, required: true, min: 0, default: 0 },
+    customerPrice: { type: Number, min: 0, default: null },
     active: { type: Boolean, default: true }
 }, { timestamps: true })
 

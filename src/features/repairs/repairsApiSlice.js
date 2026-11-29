@@ -9,6 +9,7 @@ const paramsFor = params => {
 export const repairsApiSlice = apiSlice.injectEndpoints({
     endpoints: builder => ({
         getPublicServices: builder.query({ query: () => '/public/services', providesTags: ['Service'] }),
+        getPublicParts: builder.query({ query: () => '/public/parts' }),
         getPublicBusiness: builder.query({ query: () => '/public/business', providesTags: ['Business'] }),
         getPublicReviews: builder.query({ query: () => '/public/reviews', providesTags: ['Review'] }),
         getAvailability: builder.query({ query: date => `/public/availability?date=${encodeURIComponent(date)}` }),
@@ -37,7 +38,7 @@ export const repairsApiSlice = apiSlice.injectEndpoints({
 })
 
 export const {
-    useGetPublicServicesQuery, useGetPublicBusinessQuery, useGetPublicReviewsQuery, useGetAvailabilityQuery,
+    useGetPublicServicesQuery, useGetPublicBusinessQuery, useGetPublicReviewsQuery, useGetPublicPartsQuery, useGetAvailabilityQuery,
     useSubmitRepairRequestMutation, useGetTrackedRepairQuery, useDecideRepairQuoteMutation,
     useSubmitReviewMutation, useGetDashboardStatsQuery, useGetRepairsQuery, useUpdateRepairMutation,
     useGetServicesQuery, useGetBusinessProfileQuery, useUpdateBusinessProfileMutation, useSaveServiceMutation, useArchiveServiceMutation,
