@@ -55,25 +55,36 @@ const ensureInvoice = async (repair, amount, status) => {
     return true
 }
 
-const seed = async () => {
-    if (!process.env.DATABASE_URI) throw new Error('DATABASE_URI is not configured')
-    await mongoose.connect(process.env.DATABASE_URI)
+const DEMO_USERNAME = 'PortfolioDemo'
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'FireDemo2026'
 
-    const demoUsername = 'PortfolioDemo'
+// connect=false is used by the server at start-up (it is already connected).
+// fixedPassword gives the read-only demo account a known, public password so
+// the sign-in page can pre-fill it for visitors.
+const seed = async ({ connect = true, fixedPassword = '' } = {}) => {
+    if (connect) {
+        if (!process.env.DATABASE_URI) throw new Error('DATABASE_URI is not configured')
+        await mongoose.connect(process.env.DATABASE_URI)
+    }
+
+    const demoUsername = DEMO_USERNAME
     let demoUser = await User.findOne({ username: demoUsername })
     let demoPassword = ''
     let demoAccountCreated = false
     if (demoUser && !demoUser.isDemo) throw new Error(`Username ${demoUsername} is already used by a non-demo account; no account was changed.`)
     if (!demoUser) {
-        demoPassword = crypto.randomBytes(18).toString('base64url')
+        demoPassword = fixedPassword || crypto.randomBytes(18).toString('base64url')
         demoUser = await User.create({ username: demoUsername, password: await bcrypt.hash(demoPassword, 12), roles: ['Demo'], active: true, isDemo: true })
         demoAccountCreated = true
     } else {
-        demoPassword = crypto.randomBytes(18).toString('base64url')
-        demoUser.password = await bcrypt.hash(demoPassword, 12)
-        demoUser.roles = ['Demo']
-        demoUser.active = true
-        await demoUser.save()
+        demoPassword = fixedPassword || crypto.randomBytes(18).toString('base64url')
+        const alreadyCorrect = fixedPassword && demoUser.active && demoUser.roles?.includes('Demo') && await bcrypt.compare(fixedPassword, demoUser.password)
+        if (!alreadyCorrect) {
+            demoUser.password = await bcrypt.hash(demoPassword, 12)
+            demoUser.roles = ['Demo']
+            demoUser.active = true
+            await demoUser.save()
+        }
         demoAccountCreated = true
     }
 
@@ -205,16 +216,24 @@ const seed = async () => {
         }
     }
 
-    console.log(JSON.stringify({
+    const summary = {
         demoRecordsAdded: { services: servicesAdded, parts: partsAdded, businessProfile: profileAdded, repairs: repairsAdded, invoices: invoicesAdded, reviews: reviewsAdded, notes: notesAdded, notifications: notificationsAdded },
-        demoLogin: { username: demoUsername, password: demoPassword, instruction: 'This password is shown only in this run. Save it before closing the terminal.' },
+        demoLogin: { username: demoUsername, password: demoPassword },
         trackingCodes: demoRepairs.map(row => `${row.number}: ${trackingCode(row.number)}`),
         note: 'All sample business records are tagged isDemo=true. Run npm run clear-demo to remove them.'
-    }, null, 2))
-    if (!staff) console.log('No active team account exists yet; demo repairs are unassigned.')
+    }
+    if (!staff) summary.warning = 'No active team account exists yet; demo repairs are unassigned.'
+    return summary
 }
 
-seed().catch(err => {
-    console.error(`Demo seed failed (${err.code || err.name}): ${err.message?.replace(/mongodb(?:\+srv)?:\/\/[^\s"'`]+/gi, '[MongoDB URI redacted]') || 'Check MongoDB access.'}`)
-    process.exitCode = 1
-}).finally(async () => mongoose.disconnect())
+if (require.main === module) {
+    seed({ fixedPassword: process.env.DEMO_PASSWORD || '' }).then(summary => {
+        console.log(JSON.stringify(summary, null, 2))
+        console.log('Demo login: ' + summary.demoLogin.username + (process.env.DEMO_PASSWORD ? '' : ' (random password shown above; set DEMO_PASSWORD for a fixed one)'))
+    }).catch(err => {
+        console.error(`Demo seed failed (${err.code || err.name}): ${err.message?.replace(/mongodb(?:\+srv)?:\/\/[^\s"'`]+/gi, '[MongoDB URI redacted]') || 'Check MongoDB access.'}`)
+        process.exitCode = 1
+    }).finally(async () => mongoose.disconnect())
+}
+
+module.exports = { seed, DEMO_USERNAME, DEMO_PASSWORD }

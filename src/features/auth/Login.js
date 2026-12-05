@@ -9,13 +9,17 @@ import usePersist from '../../hooks/usePersist'
 import useTitle from '../../hooks/useTitle'
 import PulseLoader from 'react-spinners/PulseLoader'
 
+// Public, read-only portfolio account. The server keeps it available (see scripts/seedDemo.js).
+const DEMO_USERNAME = 'PortfolioDemo'
+const DEMO_PASSWORD = 'FireDemo2026'
+
 const Login = () => {
     useTitle('Team sign in | Fire Phones')
 
     const userRef = useRef()
     const errRef = useRef()
-    const [username, setUsername] = useState('')
-    const [password, setPassword] = useState('')
+    const [username, setUsername] = useState(DEMO_USERNAME)
+    const [password, setPassword] = useState(DEMO_PASSWORD)
     const [errMsg, setErrMsg] = useState('')
     const [persist, setPersist] = usePersist()
     const navigate = useNavigate()
@@ -30,8 +34,6 @@ const Login = () => {
         try {
             const { accessToken } = await login({ username, password }).unwrap()
             dispatch(setCredentials({ accessToken }))
-            setUsername('')
-            setPassword('')
             navigate('/dash')
         } catch (error) {
             if (!error.status || error.status === 'FETCH_ERROR') setErrMsg('The repair server could not be reached. Check that the API is running and connected to MongoDB.')
@@ -65,6 +67,9 @@ const Login = () => {
                     <p className="eyebrow auth-card__eyebrow">EMPLOYEE ACCESS</p>
                     <h2 id="login-heading">Welcome back.</h2>
                     <p className="auth-card__intro">Sign in with your team account to continue.</p>
+                    <p className="form-message" style={{ background: 'rgba(255,122,26,.12)', border: '1px solid rgba(255,122,26,.4)', borderRadius: 10, padding: '10px 12px' }}>
+                        <strong>Demo account (read-only):</strong> the details below are filled in for you. Just press <em>Sign in</em> to explore the workspace.
+                    </p>
 
                     <p ref={errRef} className={`form-message ${errMsg ? 'form-message--error' : ''}`} aria-live="assertive" tabIndex="-1">
                         {errMsg}
@@ -115,7 +120,7 @@ const Login = () => {
                         </button>
                     </form>
                     <p className="auth-card__footnote">Need an account? Ask a Fire Phones manager to set one up.</p>
-                    <p className="auth-card__footnote">Portfolio reviewer? Run <code>npm run seed-demo</code> in the project terminal, then sign in with the one-time demo credentials it prints. Demo access is read-only.</p>
+                    <p className="auth-card__footnote">Demo credentials: <code>{DEMO_USERNAME}</code> / <code>{DEMO_PASSWORD}</code>. Demo access is read-only.</p>
                 </div>
             </section>
         </main>

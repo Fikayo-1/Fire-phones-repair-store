@@ -76,6 +76,17 @@ const startServer = async () => {
     try {
         await connectDB()
         console.log('Connected to MongoDB')
+        // Keep the read-only portfolio demo account (and its sample data) available
+        // so visitors can sign in with the pre-filled details. Disable with DEMO_LOGIN_ENABLED=false.
+        if (process.env.DEMO_LOGIN_ENABLED !== 'false') {
+            try {
+                const { seed, DEMO_PASSWORD } = require('./scripts/seedDemo')
+                await seed({ connect: false, fixedPassword: DEMO_PASSWORD })
+                console.log('Demo account ready')
+            } catch (err) {
+                console.error(`Demo account setup skipped (${err.code || err.name}).`)
+            }
+        }
         app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`))
     } catch (err) {
         const safeDetail = value => String(value || '')
